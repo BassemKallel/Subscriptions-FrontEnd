@@ -1,0 +1,142 @@
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Gérer les abonnements</h1>
+            <p class="text-gray-600 mt-1">Gérez tous vos abonnements en un seul endroit</p>
+        </div>
+        <button (click)="openAddModal()"
+            class="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition font-medium">
+            <ng-icon name="heroPlus" size="20"></ng-icon>
+            <span>Ajouter</span>
+        </button>
+    </div>
+
+    <!-- Error Message -->
+    @if (errorMessage()) {
+    <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+        <p class="text-red-700">{{ errorMessage() }}</p>
+    </div>
+    }
+
+    <!-- Loading State -->
+    @if (isLoading()) {
+    <div class="flex items-center justify-center py-12">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+            <p class="text-gray-600 mt-4">Chargement...</p>
+        </div>
+    </div>
+    }
+
+    <!-- Subscriptions Table -->
+    @if (!isLoading()) {
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+        @if (subscriptions().length > 0) {
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-700">Service</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-700">Catégorie</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-700">Statut</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-700">Prochain paiement</th>
+                        <th class="text-right py-4 px-6 text-sm font-semibold text-gray-700">Montant</th>
+                        <th class="text-center py-4 px-6 text-sm font-semibold text-gray-700">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (subscription of subscriptions(); track subscription.id) {
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                        <!-- Service -->
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center text-primary-600">
+                                    <ng-icon [name]="getIconName(subscription.name)" size="24"></ng-icon>
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-gray-900">{{ subscription.name }}</p>
+                                    <p class="text-xs text-gray-500">{{ subscription.cycle === 'monthly' ? 'Mensuel' :
+                                        'Annuel' }}</p>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Category -->
+                        <td class="py-4 px-6">
+                            <span class="text-xs px-3 py-1 rounded-full font-medium"
+                                [class]="getCategoryBadgeColor(subscription.category)">
+                                {{ subscription.category }}
+                            </span>
+                        </td>
+
+                        <!-- Status -->
+                        <td class="py-4 px-6">
+                            <span class="text-xs px-3 py-1 rounded-full font-medium"
+                                [class]="getStatusBadgeColor(getSubscriptionStatus(subscription))">
+                                {{ getStatusLabel(getSubscriptionStatus(subscription)) }}
+                            </span>
+                        </td>
+
+                        <!-- Next Payment Date -->
+                        <td class="py-4 px-6 text-gray-700">
+                            {{ formatDate(subscription.nextPaymentDate) }}
+                        </td>
+
+                        <!-- Amount -->
+                        <td class="py-4 px-6 text-right">
+                            <span class="font-bold text-gray-900">€{{ subscription.price.toFixed(2) }}</span>
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="py-4 px-6">
+                            <div class="flex items-center justify-center gap-2">
+                                <!-- Edit -->
+                                <button (click)="openEditModal(subscription)"
+                                    class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Modifier">
+                                    <ng-icon name="heroPencilSquare" size="20"></ng-icon>
+                                </button>
+
+                                <!-- Delete -->
+                                <button (click)="deleteSubscription(subscription)"
+                                    class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition" title="Supprimer">
+                                    <ng-icon name="heroTrash" size="20"></ng-icon>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        } @else {
+        <!-- Empty State -->
+        <div class="text-center py-16">
+            <div
+                class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-100 mb-4 text-primary-600">
+                <ng-icon name="heroPlus" size="32"></ng-icon>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">Aucun abonnement</h3>
+            <p class="text-gray-500 mb-6">Commencez par ajouter votre premier abonnement</p>
+            <button (click)="openAddModal()"
+                class="inline-flex items-center gap-2 bg-primary-600 text-white px-6 py-3 rounded-lg hover:bg-primary-700 transition font-medium">
+                <ng-icon name="heroPlus" size="20"></ng-icon>
+                <span>Ajouter un abonnement</span>
+            </button>
+        </div>
+        }
+    </div>
+    }
+
+    <!-- Modal -->
+    <app-subscription-modal [isOpen]="isModalOpen()" [subscription]="selectedSubscription()" (close)="closeModal()"
+        (save)="onSave($event)"></app-subscription-modal>
+
+    <!-- Delete Confirmation Modal -->
+    <app-confirmation-modal [isOpen]="isDeleteModalOpen()" title="Supprimer l'abonnement"
+        [message]="'Êtes-vous sûr de vouloir supprimer l\'abonnement \'' + (subscriptionToDelete()?.name || '') + '\' ? Cette action est irréversible.'"
+        confirmText="Supprimer" cancelText="Annuler" type="danger" (confirm)="confirmDelete()"
+        (cancel)="closeDeleteModal()">
+    </app-confirmation-modal>
+</div>

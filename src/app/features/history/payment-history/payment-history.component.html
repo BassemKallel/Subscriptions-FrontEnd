@@ -1,0 +1,209 @@
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Historique des paiements</h1>
+            <p class="text-gray-600 mt-1">Consultez l'historique complet de vos paiements</p>
+        </div>
+        <div class="flex gap-2">
+            <button (click)="openPaymentModal()"
+                class="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition font-medium">
+                <ng-icon name="heroPlus" size="20"></ng-icon>
+                <span>Enregistrer un paiement</span>
+            </button>
+            <button (click)="exportData()"
+                class="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition font-medium">
+                <span>Exporter</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <!-- Total Spent (30 days) -->
+        <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-primary-600">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Total Dépensé (30 jours)</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-2">€{{ totalSpent().toFixed(2) }}</p>
+                </div>
+                <div class="bg-primary-100 p-3 rounded-full">
+                    <ng-icon name="heroFunnel" class="text-primary-600" size="24"></ng-icon>
+                </div>
+            </div>
+        </div>
+
+        <!-- Next Payment -->
+        <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-600">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Prochain Paiement</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-2">€{{ nextPaymentAmount().toFixed(2) }}</p>
+                </div>
+                <div class="bg-orange-100 p-3 rounded-full">
+                    <ng-icon name="heroMagnifyingGlass" class="text-orange-600" size="24"></ng-icon>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+        <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <ng-icon name="heroMagnifyingGlass" class="text-gray-400" size="20"></ng-icon>
+            </div>
+            <input type="text" [(ngModel)]="searchQuery" (input)="onSearch()"
+                placeholder="Rechercher une transaction..."
+                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition" />
+        </div>
+    </div>
+
+    <!-- Error Message -->
+    @if (errorMessage()) {
+    <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+        <p class="text-red-700">{{ errorMessage() }}</p>
+    </div>
+    }
+
+    <!-- Loading State -->
+    @if (isLoading()) {
+    <div class="flex items-center justify-center py-12">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+            <p class="text-gray-600 mt-4">Chargement...</p>
+        </div>
+    </div>
+    }
+
+    <!-- Payments Table -->
+    @if (!isLoading()) {
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+        @if (filteredPayments().length > 0) {
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-700">Date</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-700">Service</th>
+                        <th class="text-left py-4 px-6 text-sm font-semibold text-gray-700">Catégorie</th>
+                        <th class="text-right py-4 px-6 text-sm font-semibold text-gray-700">Montant</th>
+                        <th class="text-center py-4 px-6 text-sm font-semibold text-gray-700">Statut</th>
+                        <th class="text-center py-4 px-6 text-sm font-semibold text-gray-700">Facture</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (payment of filteredPayments(); track payment.id) {
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
+                        <!-- Date -->
+                        <td class="py-4 px-6 text-gray-700">
+                            {{ formatDate(payment.paymentDate) }}
+                        </td>
+
+                        <!-- Service Name -->
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 bg-primary-100 rounded-lg flex items-center justify-center">
+                                    <ng-icon name="heroFunnel" class="text-primary-600" size="20"></ng-icon>
+                                </div>
+                                <span class="font-medium text-gray-900">{{ payment.subscriptionName || 'Unknown'
+                                    }}</span>
+                            </div>
+                        </td>
+
+                        <!-- Category -->
+                        <td class="py-4 px-6">
+                            <span class="text-xs px-3 py-1 rounded-full font-medium"
+                                [class]="getCategoryBadgeColor(payment.category)">
+                                {{ payment.category || 'N/A' }}
+                            </span>
+                        </td>
+
+                        <!-- Amount -->
+                        <td class="py-4 px-6 text-right">
+                            <span class="font-bold text-gray-900">€{{ payment.amount.toFixed(2) }}</span>
+                        </td>
+
+                        <!-- Status -->
+                        <td class="py-4 px-6 text-center">
+                            <span class="text-xs px-3 py-1 rounded-full font-medium bg-green-100 text-green-700">
+                                Payé
+                            </span>
+                        </td>
+
+                        <!-- Invoice -->
+                        <td class="py-4 px-6 text-center">
+                            <button class="text-primary-600 hover:text-primary-700 text-sm font-medium">
+                                Télécharger
+                            </button>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        } @else {
+        <!-- Empty State -->
+        <div class="text-center py-16">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4 text-gray-600">
+                <ng-icon name="heroMagnifyingGlass" size="32"></ng-icon>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">Aucun paiement trouvé</h3>
+            <p class="text-gray-500">
+                @if (searchQuery()) {
+                Aucun résultat pour "{{ searchQuery() }}"
+                } @else {
+                Votre historique de paiements apparaîtra ici
+                }
+            </p>
+        </div>
+        }
+    </div>
+    }
+
+    <!-- Payment Selection Modal -->
+    @if (isPaymentModalOpen()) {
+    <div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" (click)="closePaymentModal()"></div>
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
+                <div class="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
+                    <h3 class="text-lg font-semibold leading-6 text-gray-900 mb-4">Enregistrer un paiement</h3>
+                    <div class="mb-4">
+                        <label for="subscription"
+                            class="block text-sm font-medium text-gray-700 mb-1">Abonnement</label>
+                        <select id="subscription" [ngModel]="selectedSubscriptionId()"
+                            (ngModelChange)="selectedSubscriptionId.set($event)"
+                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 p-2 border">
+                            <option value="">Sélectionner un abonnement</option>
+                            @for (sub of subscriptions(); track sub.id) {
+                            <option [value]="sub.id">{{ sub.name }} ({{ sub.price }}€)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                    <button type="button"
+                        class="inline-flex w-full justify-center rounded-md bg-primary-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 sm:ml-3 sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                        [disabled]="!selectedSubscriptionId()" (click)="initiatePayment()">
+                        Continuer
+                    </button>
+                    <button type="button"
+                        class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto"
+                        (click)="closePaymentModal()">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+
+    <!-- Confirmation Modal -->
+    <app-confirmation-modal [isOpen]="isConfirmModalOpen()" title="Confirmer le paiement"
+        message="Voulez-vous vraiment marquer cet abonnement comme payé ? Cela créera un nouvel enregistrement de paiement."
+        confirmText="Confirmer" cancelText="Annuler" type="primary" (confirm)="confirmPayment()"
+        (cancel)="closeConfirmModal()">
+    </app-confirmation-modal>
+</div>
